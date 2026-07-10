@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+jobscout.db
+*.egg-info/
+.pytest_cache/
+profile/cv.md
