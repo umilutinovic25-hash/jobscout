@@ -1,0 +1,15 @@
+{
+  "id": "cloud-ai-integrations",
+  "url": "https://jobs.example.com/cloud-ai-integrations",
+  "posting_text": "Cloud Developer (AI Integrations) at Primer Cloud d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nCloud Developer (AI Integrations) | Primer Cloud d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nCloud Developer (AI Integrations)\nPrimer Cloud d.o.o.\nBeograd\nNode.js\nTypeScript\nDocker\nKafka\nKubernetes\nintermediate\nJoin a platform team that connects internal AI assistants to business systems.\nWhat you will do\nBuild and run backend microservices in TypeScript, including authentication and request routing\nMaintain the SDK that other teams use to publish integration servers\nOperate services on Kubernetes with GitOps, a service mesh and Kafka\nAdd metrics, logs and distributed tracing to every service\nWhat we require\n3–5 years of building production backend systems\nStrong TypeScript and Node.js\nProduction experience with Kubernetes and event-driven systems\nStrong plus\nModel Context Protocol, retrieval-augmented generation or agent frameworks\nWork model\nHybrid: three days a week in the Belgrade office, two days from home\n",
+  "expected": {
+    "title_contains": "AI Integrations",
+    "remote": "hybrid",
+    "score_range": [
+      15,
+      50
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. AI skills appear only as a plus, while the hard requirements are TypeScript, Node.js and Kubernetes. Tests that a partial overlap does not outweigh missing must-haves; the range is wide because the signal is mixed."
+}

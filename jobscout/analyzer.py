@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 from typing import List, Optional, Tuple, Type, TypeVar
 
 import anthropic
+import pydantic
 from pydantic import BaseModel, Field
 
 from .config import BACKEND, MODEL, cost_usd
@@ -88,19 +90,28 @@ def _client() -> anthropic.Anthropic:
     return anthropic.Anthropic()
 
 
+CLI_RETRY_DELAYS = (5, 15, 45)  # seconds — headless `claude -p` hits transient burst limits
+                                 # when called many times back-to-back (e.g. in `discover`)
+
+
 def _cli_complete(system: str, user_content: str, timeout: int = 300) -> str:
     """Run one completion through the local `claude` CLI (subscription-billed)."""
     prompt = f"{system}\n\n---\n\n{user_content}"
-    result = subprocess.run(
-        ["claude", "-p", "--output-format", "text"],
-        input=prompt,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"claude CLI failed: {result.stderr.strip()[:500]}")
-    return result.stdout.strip()
+    last_error = ""
+    for attempt, delay in enumerate((0, *CLI_RETRY_DELAYS)):
+        if delay:
+            time.sleep(delay)
+        result = subprocess.run(
+            ["claude", "-p", "--model", MODEL, "--output-format", "text"],
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+        last_error = result.stderr.strip()[:500] or "(no stderr — likely a transient rate limit)"
+    raise RuntimeError(f"claude CLI failed after {len(CLI_RETRY_DELAYS) + 1} attempts: {last_error}")
 
 
 def _extract_json(text: str) -> str:
@@ -128,14 +139,23 @@ def _structured(system: str, user_content: str, model_cls: Type[T], usage: Usage
         usage.add(response)
         return response.parsed_output
 
+    # The cli backend has no structured-output guarantee (unlike `api`'s messages.parse),
+    # so occasionally malformed/truncated JSON is a real, separate failure mode from a
+    # failed CLI invocation — worth its own small retry.
     schema = json.dumps(model_cls.model_json_schema(), indent=2)
-    raw = _cli_complete(
-        system,
+    prompt = (
         f"{user_content}\n\n"
         f"Respond with ONLY a JSON object (no prose, no markdown) that conforms "
-        f"to this JSON schema:\n{schema}",
+        f"to this JSON schema:\n{schema}"
     )
-    return model_cls.model_validate_json(_extract_json(raw))
+    last_error: Exception = ValueError("no attempts made")
+    for _ in range(3):
+        raw = _cli_complete(system, prompt)
+        try:
+            return model_cls.model_validate_json(_extract_json(raw))
+        except (ValueError, pydantic.ValidationError) as exc:
+            last_error = exc
+    raise last_error
 
 
 def _text(system: str, user_content: str, usage: Usage) -> str:

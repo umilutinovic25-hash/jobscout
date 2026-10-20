@@ -1,0 +1,15 @@
+{
+  "id": "senior-python-backend",
+  "url": "https://jobs.example.com/senior-python-backend",
+  "posting_text": "Senior Python Software Engineer at Primer Softver d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nSenior Python Software Engineer | Primer Softver d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nSenior Python Software Engineer\nPrimer Softver d.o.o.\nBeograd\nGit\nPython\nOOP\nRESTful\nsenior\nWe are looking for a senior Python engineer to join our product team.\nResponsibilities\nDesign and develop backend services end to end\nLead design and code reviews and estimate work for the team\nTranslate business requirements into a technical design\nTechnical skills\n5+ years of professional Python development\nExcellent knowledge of object-oriented design and design patterns\nTest-driven development, unit and integration testing\nRESTful services, relational and document databases\nGit and containers\nWould be a plus\nExperience mentoring other engineers\n",
+  "expected": {
+    "title_contains": "Python",
+    "seniority": "senior",
+    "score_range": [
+      10,
+      45
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. A matching stack with a hard 5+ year requirement. The posting does not state a work model, so remote is not graded."
+}

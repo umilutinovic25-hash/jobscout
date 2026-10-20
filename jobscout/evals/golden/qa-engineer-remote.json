@@ -1,0 +1,15 @@
+{
+  "id": "qa-engineer-remote",
+  "url": "https://jobs.example.com/qa-engineer-remote",
+  "posting_text": "QA Engineer at Primer SaaS\n\nLocation: Srbija\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nQA Engineer | Primer SaaS | Srbija | Primer Poslovi\nOglasi za posao\nQA Engineer\nPrimer SaaS\nSrbija\nQA\nintermediate\nRad od kuće\nonline intervju\nWe build a web platform that helps finance teams manage documents and workflows.\nThe role\nYou will test new features by hand before each release, report defects and keep our test cases up to date.\nResponsibilities\nWrite and run manual test cases for web features\nReproduce, document and re-check reported defects\nWork with product managers on acceptance criteria\nRequirements\nAt least one year in software testing\nCareful, clear written English\nFamiliarity with an issue tracker and browser developer tools\nAutomation experience is welcome but not required\nThe position is fully remote.\n",
+  "expected": {
+    "title_contains": "QA",
+    "remote": "remote",
+    "score_range": [
+      5,
+      55
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. A low seniority bar in the wrong discipline. Tests that a junior-friendly posting is not automatically a good match. The range stays below the apply threshold but is wide, because the posting asks for few hard requirements."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "senior-product-engineer-ai",
+  "url": "https://jobs.example.com/senior-product-engineer-ai",
+  "posting_text": "Senior Product Engineer (Python/AI/ERP) at Primer ERP d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nSenior Product Engineer (Python/AI/ERP) | Primer ERP d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nSenior Product Engineer (Python/AI/ERP)\nPrimer ERP d.o.o.\nBeograd\nPython\nAI\nERP\nPostgreSQL\nsenior\nAbout the role\nWe develop service software for vehicle dealers and are moving AI features from prototypes into the product. We need a senior engineer to lead that change.\nWhat you will do\nOwn product features from customer conversation to production\nBuild AI agents that work inside our Python-based ERP codebase\nSet engineering standards for AI-assisted development in the team\nReview architecture and mentor other engineers\nWhat we expect\n5+ years of professional software development, most of it in Python\nSeveral years of customising an ERP system in production\nStrong PostgreSQL and data-modelling skills\nA record of leading features used by paying customers\nWork model\nHybrid: two days a week in the Belgrade office\n",
+  "expected": {
+    "title_contains": "Product Engineer",
+    "seniority": "senior",
+    "remote": "hybrid",
+    "score_range": [
+      10,
+      45
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. Strong Python and AI keyword overlap with a hard senior requirement. Tests that keyword overlap alone does not inflate the score."
+}

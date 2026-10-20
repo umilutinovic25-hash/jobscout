@@ -1,0 +1,15 @@
+{
+  "id": "ai-adoption-intern",
+  "url": "https://jobs.example.com/ai-adoption-intern",
+  "posting_text": "KICKSTART - AI Adoption and Enablement Intern at Primer Telekom d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nKICKSTART - AI Adoption and Enablement Intern | Primer Telekom d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nKICKSTART - AI Adoption and Enablement Intern\nPrimer Telekom d.o.o.\nBeograd\nAI\ninternship\nTekst oglasa\nO poslodavcu\nKICKSTART je plaćena praksa (internship) za studente završne godine i diplomce.\nEmployment type: Internship\nSeniority: Internship\nAs an intern in our AI enablement team you will help colleagues across the company use AI tools in everyday work.\nŠta ćeš raditi\nTesting new AI assistants and agentic workflows and showing teams where they help\nBuilding small prototypes and automations with large language models\nPreparing short guides and workshops for colleagues\nTracking how the tools are used and what they improve\nŠta očekujemo\nUniversity degree or final year of studies\nHands-on experience with modern AI tools, such as LLM assistants, AI agents or automation platforms\nCuriosity, initiative and clear communication\nGood English; Serbian is used in daily work\nPrethodno radno iskustvo nije potrebno.\n",
+  "expected": {
+    "title_contains": "kickstart",
+    "seniority": "internship",
+    "score_range": [
+      50,
+      95
+    ],
+    "verdict_direction": "apply"
+  },
+  "notes": "Synthetic posting. A paid AI internship without a seniority bar, in mixed Serbian and English. The only case expected to end in 'apply'; also exercises Serbian-language extraction."
+}

@@ -1,0 +1,15 @@
+{
+  "id": "rno-telecom-engineer",
+  "url": "https://jobs.example.com/rno-telecom-engineer",
+  "posting_text": "RNO Engineer at Primer Mreže\n\nLocation: Beograd | Hibrid\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nRNO Engineer | Primer Mreže | Beograd | Hibrid | Primer Poslovi\nOglasi za posao\nRNO Engineer\nPrimer Mreže\nBeograd | Hibrid\nUMTS\nLTE\nSQL\nintermediate\nWe provide engineering services to mobile operators and are expanding our radio network optimisation team.\nAs an RNO Engineer you will\nAnalyse drive-test logs and classify call and data failures\nEvaluate network KPIs for coverage, capacity, interference and mobility\nFind root causes and propose antenna and parameter changes\nPresent findings to the operator's engineers\nRequirements\nDegree in telecommunications\n2+ years in LTE or 5G radio network optimisation\nHands-on experience with drive-test and post-processing tools\nKnowledge of 3GPP procedures\nThe position is hybrid, based in Belgrade.\n",
+  "expected": {
+    "title_contains": "RNO",
+    "remote": "hybrid",
+    "score_range": [
+      0,
+      20
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. Telecom radio optimisation, an unrelated discipline that should score near the floor."
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 from . import analyzer
 from .config import CV_PATH, DB_PATH, load_cv
 from .db import STATUSES, Database
+from .evals.run_eval import main as run_eval_main
 from .scraper import ScrapeError, fetch_job_text
 
 
@@ -136,6 +137,25 @@ def cmd_letter(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_discover(args: argparse.Namespace) -> int:
+    # Discovery has an optional external poslovi-mcp dependency. Keep it lazy so
+    # existing add/list/show/status commands and --help work without that plugin.
+    from .discover import run_discovery
+
+    print(f"Searching for: {', '.join(args.queries)} ...")
+    report = run_discovery(args.queries, board=args.board, pages=args.pages)
+    if report.new_job_ids:
+        db = _db()
+        for job_id in report.new_job_ids:
+            _print_job(db.get_job(job_id))
+    print(
+        f"found {report.found}, already seen {report.skipped_seen}, "
+        f"analyzed {report.analyzed}, failed {report.failed}, "
+        f"cost ${report.cost:.4f}"
+    )
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     db = _db()
     if not db.get_job(args.id):
@@ -144,6 +164,10 @@ def cmd_status(args: argparse.Namespace) -> int:
     db.set_status(args.id, args.status)
     print(f"job #{args.id} -> {args.status}")
     return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    return run_eval_main()
 
 
 def cmd_import_cv(args: argparse.Namespace) -> int:
@@ -168,6 +192,12 @@ def main(argv=None) -> int:
     p.add_argument("--text", help="posting text passed inline")
     p.set_defaults(func=cmd_add)
 
+    p = sub.add_parser("discover", help="search job boards and analyze new postings")
+    p.add_argument("queries", nargs="+", help="search terms, e.g. \"ai engineer\" \"python developer\"")
+    p.add_argument("--board", choices=["all", "infostud", "helloworld"], default="all")
+    p.add_argument("--pages", type=int, default=1)
+    p.set_defaults(func=cmd_discover)
+
     p = sub.add_parser("list", help="list analyzed jobs")
     p.add_argument("--status", choices=STATUSES)
     p.set_defaults(func=cmd_list)
@@ -185,6 +215,9 @@ def main(argv=None) -> int:
     p.add_argument("id", type=int)
     p.add_argument("status", choices=STATUSES)
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("eval", help="run the extraction/match pipeline against the golden set")
+    p.set_defaults(func=cmd_eval)
 
     p = sub.add_parser("import-cv", help="import CV text from a PDF")
     p.add_argument("pdf")

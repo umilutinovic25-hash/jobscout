@@ -1,0 +1,15 @@
+{
+  "id": "devops-onsite",
+  "url": "https://jobs.example.com/devops-onsite",
+  "posting_text": "DevOps Engineer at Primer Infra d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nDevOps Engineer | Primer Infra d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nDevOps Engineer\nPrimer Infra d.o.o.\nBeograd\nLinux\nBash\nDocker\nRedis\nVPN\nTCP/IP\nintermediate\nsenior\nEmployment type: Full-time / On-site\nPosition overview\nYou will own our development, QA, UAT and production environments and the pipelines that deliver software to them.\nResponsibilities\nPlan, provision and maintain all environments\nOwn CI/CD, deployment automation and rollback procedures\nAdminister Linux servers, networking, VPN access and backups\nLead incident response and write post-incident reports\nRequirements\nSeveral years as a DevOps engineer or system administrator\nAdvanced Linux administration and shell scripting\nSolid knowledge of DNS, HTTP, TCP/IP and firewalls\nExperience with monitoring and on-call duty\nWork is performed on-site at our Belgrade office, five days a week.\n",
+  "expected": {
+    "title_contains": "DevOps",
+    "remote": "onsite",
+    "score_range": [
+      15,
+      45
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. The tags name two seniority levels, so seniority is not graded; only title and remote are stable."
+}

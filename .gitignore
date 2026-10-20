@@ -6,3 +6,5 @@ jobscout.db
 *.egg-info/
 .pytest_cache/
 profile/cv.md
+.DS_Store
+.playwright-mcp/

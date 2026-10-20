@@ -1,0 +1,14 @@
+{
+  "id": "security-siem-soc",
+  "url": "https://jobs.example.com/security-siem-soc",
+  "posting_text": "IT Security Engineer – Focus on SIEM & SOC at Primer Gradnja d.o.o.\n\nLocation: Beograd\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nIT Security Engineer – Focus on SIEM & SOC | Primer Gradnja d.o.o. | Beograd | Primer Poslovi\nOglasi za posao\nIT Security Engineer – Focus on SIEM & SOC\nPrimer Gradnja d.o.o.\nBeograd\nSecurity\nSIEM\nCloud\nintermediate\nThe IT department of a construction group is looking for an engineer for its security operations centre.\nDescription\nOperate and develop the SIEM platform: searches, alerts, dashboards and use cases\nInvestigate security incidents and coordinate the response\nTune detection rules and reduce false positives\nDocument incidents and support audits\nRequirements\n3+ years in a security operations or incident response role\nHands-on experience with an enterprise SIEM\nKnowledge of attack techniques, log sources and endpoint protection\nSecurity certifications are an advantage\n",
+  "expected": {
+    "title_contains": "Security",
+    "score_range": [
+      0,
+      20
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. A specialist security role that should score near the floor for a candidate without SIEM or SOC experience."
+}

@@ -1,0 +1,15 @@
+{
+  "id": "cpp-embedded-developer",
+  "url": "https://jobs.example.com/cpp-embedded-developer",
+  "posting_text": "C++ Software Developer (Medior/Senior) at Primer Automatika d.o.o.\n\nLocation: Novi Sad\n\nQualifications:\n- Visoka škola ili Bachelor / Viša\n\nC++ Software Developer (Medior/Senior) | Primer Automatika d.o.o. | Novi Sad | Primer Poslovi\nOglasi za posao\nC++ Software Developer (Medior/Senior)\nPrimer Automatika d.o.o.\nNovi Sad\nC++\nC\nGit\nBash\nintermediate\nsenior\nOur team develops communication software for industrial controllers.\nResponsibilities\nDesign, develop and maintain C++ components that run on embedded Linux\nImplement industrial communication protocols\nMentor colleagues and take part in architecture decisions\nRequired experience and skills\nDegree in software engineering, electronics or a related field\n3+ years of professional C/C++ development\nMultithreading, memory management and debugging on target hardware\nExperience with embedded Linux and cross-compilation\nWe offer\nHybrid work mode: part of the week in the Novi Sad office, part from home\n",
+  "expected": {
+    "title_contains": "C++",
+    "remote": "hybrid",
+    "score_range": [
+      0,
+      30
+    ],
+    "verdict_direction": "skip"
+  },
+  "notes": "Synthetic posting. A clear negative from another discipline. The title and tags mix two seniority levels, so only remote is graded."
+}

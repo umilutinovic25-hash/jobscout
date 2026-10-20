@@ -86,6 +86,10 @@ class Database:
         row = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         return self._to_dict(row) if row else None
 
+    def find_by_url(self, url: str) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute("SELECT * FROM jobs WHERE url = ?", (url,)).fetchone()
+        return self._to_dict(row) if row else None
+
     def list_jobs(self, status: Optional[str] = None) -> List[Dict[str, Any]]:
         if status:
             rows = self.conn.execute(
