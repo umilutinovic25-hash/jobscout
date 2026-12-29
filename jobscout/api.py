@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from . import analyzer
-from .auth import LOCAL_ROLE, current_principal
+from .auth import LOCAL_OWNER, LOCAL_ROLE, current_principal
 from .config import DB_PATH, load_cv
 from .db import STATUSES, Database
 from .scraper import ScrapeError, fetch_job_text
@@ -38,7 +38,14 @@ OPERATOR_ROLES = {"operator", LOCAL_ROLE}
 APPROVER_ROLES = {"approver", LOCAL_ROLE}
 
 
-def _operator(principal: dict[str, str] = Depends(current_principal)) -> dict[str, str]:
+def _job_owner(principal: dict[str, str] = Depends(current_principal)) -> dict[str, str]:
+    """The job tracker is one person's database, so only its owner may use it."""
+    if principal["owner"] != LOCAL_OWNER:
+        raise HTTPException(403, "the job tracker belongs to another owner")
+    return principal
+
+
+def _operator(principal: dict[str, str] = Depends(_job_owner)) -> dict[str, str]:
     if principal["role"] not in OPERATOR_ROLES:
         raise HTTPException(403, "principal role cannot change jobs")
     return principal
@@ -151,12 +158,12 @@ def _workflow_service() -> WorkflowService:
     return WorkflowService(WorkflowPaths.from_env())
 
 
-@app.get("/jobs", dependencies=[Depends(current_principal)])
+@app.get("/jobs", dependencies=[Depends(_job_owner)])
 def list_jobs(status: Optional[str] = None):
     return _db().list_jobs(status=status)
 
 
-@app.get("/jobs/{job_id}", dependencies=[Depends(current_principal)])
+@app.get("/jobs/{job_id}", dependencies=[Depends(_job_owner)])
 def get_job(job_id: int):
     job = _db().get_job(job_id)
     if not job:
@@ -337,6 +344,8 @@ async def submit_review_approval(
             actor=principal["actor"],
             role=principal["role"],
         )
+    except NotFound as exc:
+        raise HTTPException(404, "request not found") from exc
     except (ApprovalConflict, IdempotencyConflict) as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:

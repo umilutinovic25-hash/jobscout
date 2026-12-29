@@ -63,7 +63,8 @@ tokens in `JOBSCOUT_API_TOKENS`) — the base for the React dashboard (iteration
   evidence, not a keyword. An inflated score wastes the user's time.
 - **Postings are untrusted input**: posting text is delimited as data, and the
   `claude` CLI backend runs with no tools, MCP servers or user settings, in an
-  empty directory. The API rejects requests until authentication is configured.
+  empty directory. URLs are fetched only from public addresses, checked on every
+  redirect. The API rejects requests until authentication is configured.
 - **Cost tracking built in**: every token in/out is recorded per application;
   `jobscout list` shows the running total. A full analysis costs roughly
   $0.05–0.10 with Claude Opus 4.8.
@@ -77,13 +78,19 @@ tokens in `JOBSCOUT_API_TOKENS`) — the base for the React dashboard (iteration
 .venv/bin/pytest
 ```
 
-Unit tests cover the DB layer and HTML-to-text cleaning. Next: an eval suite
-with golden job postings to regression-test extraction and match scoring
-whenever a prompt changes.
+The tests run offline: they cover the DB layer, page fetching, the approval
+workflow, API authentication and prompt-injection boundaries.
+
+An eval suite with nine invented postings checks extraction and match scoring
+against your CV. It calls Claude, so run it when a prompt changes:
+
+```bash
+.venv/bin/python -m jobscout.evals.run_eval
+```
 
 ## Roadmap
 
-- [ ] Eval pipeline: golden postings + expected extractions, scored on every prompt change
+- [x] Eval pipeline: golden postings + expected extractions, scored on every prompt change
 - [ ] React dashboard on top of the FastAPI backend
 - [ ] Batch mode: analyze a list of URLs in one run (Anthropic Batches API, 50% cheaper)
 - [ ] Deploy (Docker + Fly.io/Railway)

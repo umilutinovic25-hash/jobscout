@@ -189,8 +189,8 @@ def _text(system: str, user_content: str, usage: Usage) -> str:
 
 
 def _untrusted_posting(text: str) -> str:
-    """Wrap posting text so that it cannot open or close its own block."""
-    cleaned = re.sub(r"<\s*/?\s*job_posting[^>]*>", "", text, flags=re.IGNORECASE)
+    """Wrap posting text, escaping angle brackets so that it cannot form any tag."""
+    cleaned = text.replace("<", "&lt;").replace(">", "&gt;")
     return f"<job_posting>\n{cleaned}\n</job_posting>"
 
 

@@ -170,7 +170,8 @@ export JOBSCOUT_API_TOKENS="{\"$TOKEN\": {\"owner\": \"alice\", \"role\": \"appr
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/runs/<run_id>
 ```
 
-Owner and role are never read from other headers or the request body. `viewer`
+The `/jobs` tracker is a single-user database: only tokens with owner `local` can
+use it. Owner and role are never read from other headers or the request body. `viewer`
 can read, `operator` can create/retry/cancel, and `approver` can decide approval
 or reconciliation.
 

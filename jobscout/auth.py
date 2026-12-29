@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 
 ROLES = {"viewer", "operator", "approver"}
+LOCAL_OWNER = "local"
 LOCAL_ROLE = "local-operator-approver"
 MIN_TOKEN_CHARS = 32
 LOOPBACK_CLIENTS = {"127.0.0.1", "::1"}
@@ -78,7 +79,7 @@ def current_principal(request: Request) -> dict[str, str]:
     if os.getenv("JOBSCOUT_LOCAL_NO_AUTH") == "1":
         if not _is_local_request(request):
             raise HTTPException(403, "local mode accepts only same-origin loopback requests")
-        return _principal("local", LOCAL_ROLE)
+        return _principal(LOCAL_OWNER, LOCAL_ROLE)
     raise HTTPException(
         401, "set JOBSCOUT_API_TOKENS, or JOBSCOUT_LOCAL_NO_AUTH=1 for loopback use",
         {"WWW-Authenticate": "Bearer"},
