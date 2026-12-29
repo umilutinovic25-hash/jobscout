@@ -4,9 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import local_client
 
-from jobscout.api import app
 from jobscout.workflows.backup import BackupError, backup_data_dir, restore_data_dir
 from jobscout.workflows.config import WorkflowPaths
 from jobscout.workflows.repository import WorkflowDB
@@ -15,7 +14,7 @@ from jobscout.workflows.service import WorkflowService
 
 def test_health_endpoints_use_isolated_workflow_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("JOBSCOUT_WORKFLOW_DATA_DIR", str(tmp_path / "workflow"))
-    with TestClient(app) as client:
+    with local_client() as client:
         assert client.get("/health/live").json() == {"status": "ok"}
         assert client.get("/health/ready").json() == {
             "status": "ready", "workflow_db": "not_initialized"
@@ -62,7 +61,7 @@ def test_health_and_metrics_expose_worker_heartbeat_without_run_id_labels(
     finally:
         db.close()
 
-    with TestClient(app) as client:
+    with local_client() as client:
         ready = client.get("/health/ready")
         assert ready.status_code == 200
         assert ready.json()["worker"]["state"] == "idle"

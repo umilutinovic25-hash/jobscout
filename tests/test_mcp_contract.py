@@ -22,7 +22,7 @@ def test_mcp_in_memory_tool_is_typed_allowlisted_and_idempotent(tmp_path: Path):
     mcp = pytest.importorskip("mcp")
     from mcp import Client
 
-    artifact_hash = hashlib.sha256(b"synthetic artifact").hexdigest()
+    artifact_hash = hashlib.sha256(b"Synthetic approved artifact").hexdigest()
     payload = {
         "artifact_id": "artifact-1",
         "artifact_version": 1,
@@ -73,7 +73,7 @@ def test_mcp_timeout_is_a_tool_error_without_retry(tmp_path: Path, monkeypatch: 
                     "payload": {
                         "artifact_id": "artifact-1",
                         "artifact_version": 1,
-                        "artifact_hash": hashlib.sha256(b"synthetic artifact").hexdigest(),
+                        "artifact_hash": hashlib.sha256(b"Synthetic approved artifact").hexdigest(),
                         "artifact_content": "Synthetic approved artifact",
                         "input_revision": 1,
                         "target_identity": "local-review",

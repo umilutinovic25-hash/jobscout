@@ -1,6 +1,7 @@
 """Offline P1 approval/policy tests with isolated workflow and checkpoint stores."""
 from __future__ import annotations
 
+import json
 import sqlite3
 import os
 import subprocess
@@ -8,9 +9,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import local_client
 from fastapi.testclient import TestClient
 
-from jobscout.api import app
 from jobscout.workflows.config import WorkflowPaths
 from jobscout.workflows.repository import WorkflowDB
 from jobscout.workflows.sandbox import LocalSandbox, SandboxPolicyError
@@ -61,7 +62,7 @@ def test_f11_approval_interrupt_survives_and_resumes_same_thread(paths: Workflow
     assert request["preview"]["artifact_excerpt"]
     assert service.get_result(run["run_id"]) is None
 
-    with TestClient(app) as client:
+    with local_client() as client:
         approved = client.post(
             f"/runs/{run['run_id']}/approvals/{request['id']}/decision",
             headers={"Idempotency-Key": "approval-1"},
@@ -262,7 +263,7 @@ def test_f15_unknown_tool_outcome_requires_reconciliation(paths: WorkflowPaths, 
     # No pending command means an unknown outcome is not retried by a worker restart.
     assert WorkflowWorker(paths).run_once() is False
 
-    with TestClient(app) as client:
+    with local_client() as client:
         resolution = client.post(
             f"/runs/{run['run_id']}/reconciliations/{reconciliation['id']}/resolution",
             headers={"Idempotency-Key": "unknown-resolution"},
@@ -302,7 +303,13 @@ def test_f15_unknown_tool_outcome_requires_reconciliation(paths: WorkflowPaths, 
         sandbox.close()
 
 
-def test_f13_owner_and_role_gate_approval(paths: WorkflowPaths):
+def test_f13_owner_and_role_gate_approval(paths: WorkflowPaths, monkeypatch: pytest.MonkeyPatch):
+    bob, viewer, alice = "b" * 40, "v" * 40, "a" * 40
+    monkeypatch.setenv("JOBSCOUT_API_TOKENS", json.dumps({
+        bob: {"owner": "bob", "role": "approver"},
+        viewer: {"owner": "alice", "role": "viewer"},
+        alice: {"owner": "alice", "role": "approver"},
+    }))
     service = WorkflowService(paths)
     run = service.create_run(
         {"workflow": "job_analysis_review_v1", "posting_text": POSTING, "cv_text": CV},
@@ -312,22 +319,22 @@ def test_f13_owner_and_role_gate_approval(paths: WorkflowPaths):
     request = service.get_requests(run["run_id"])[0]
 
     body = {"decision": "approve", "reason": "ok", "expected_request_version": 1}
-    with TestClient(app) as client:
+    with local_client() as client:
         wrong_owner = client.post(
             f"/runs/{run['run_id']}/approvals/{request['id']}/decision",
-            headers={"Idempotency-Key": "wrong-owner", "X-JobScout-Owner": "bob", "X-JobScout-Role": "approver"},
+            headers={"Idempotency-Key": "wrong-owner", "Authorization": f"Bearer {bob}"},
             json=body,
         )
         assert wrong_owner.status_code == 403
         wrong_role = client.post(
             f"/runs/{run['run_id']}/approvals/{request['id']}/decision",
-            headers={"Idempotency-Key": "wrong-role", "X-JobScout-Owner": "alice", "X-JobScout-Role": "viewer"},
+            headers={"Idempotency-Key": "wrong-role", "Authorization": f"Bearer {viewer}"},
             json=body,
         )
         assert wrong_role.status_code == 403
         valid = client.post(
             f"/runs/{run['run_id']}/approvals/{request['id']}/decision",
-            headers={"Idempotency-Key": "valid-owner", "X-JobScout-Owner": "alice", "X-JobScout-Role": "approver"},
+            headers={"Idempotency-Key": "valid-owner", "Authorization": f"Bearer {alice}"},
             json=body,
         )
         assert valid.status_code == 202
@@ -357,7 +364,9 @@ def test_f17_sandbox_rejects_disallowed_action(paths: WorkflowPaths):
         sandbox.close()
 
 
-def test_p1_openapi_sandbox_contract_is_typed_and_idempotent(paths: WorkflowPaths):
+def test_p1_openapi_sandbox_contract_is_typed_and_idempotent(paths: WorkflowPaths, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("JOBSCOUT_SANDBOX_TOKEN", "sandbox-secret")
+    headers = {"Authorization": "Bearer sandbox-secret"}
     sandbox_app = create_app(paths.sandbox_db)
     content = "Synthetic approved draft"
     payload = {
@@ -378,9 +387,9 @@ def test_p1_openapi_sandbox_contract_is_typed_and_idempotent(paths: WorkflowPath
         schema = client.get("/openapi.json")
         assert schema.status_code == 200
         assert "SandboxDispatchRequest" in schema.json()["components"]["schemas"]
-        first = client.post("/v1/dispatch", json=request)
+        first = client.post("/v1/dispatch", json=request, headers=headers)
         assert first.status_code == 200
-        second = client.post("/v1/dispatch", json=request)
+        second = client.post("/v1/dispatch", json=request, headers=headers)
         assert second.status_code == 200
         assert second.json() == first.json()
         health = client.get("/health")
@@ -488,7 +497,7 @@ def test_p1_clarification_creates_new_input_revision_and_rechecks(paths: Workflo
     assert clarification["kind"] == "clarification"
     assert service.get_run(run["run_id"])["input_revision"] == 1
 
-    with TestClient(app) as client:
+    with local_client() as client:
         response = client.post(
             f"/runs/{run['run_id']}/clarifications/{clarification['id']}/response",
             headers={"Idempotency-Key": "clarification-response"},

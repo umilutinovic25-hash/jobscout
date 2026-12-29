@@ -450,6 +450,8 @@ def build_graph(
                         repo=repo, state=state, node="dispatch_tool",
                         producer=lambda: apply(allow_unknown_retry=True), external=False,
                     )
+                elif resolution != "unresolved":
+                    raise RuntimeError(f"unexpected reconciliation resolution: {resolution}")
                 else:
                     output = repo.get_tool_invocation(invocation["id"])
                     assert output is not None

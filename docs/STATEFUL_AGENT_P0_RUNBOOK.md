@@ -27,7 +27,7 @@ Terminal 1:
 
 ```bash
 export JOBSCOUT_WORKFLOW_DATA_DIR="$(mktemp -d)"
-uv run uvicorn jobscout.api:app --host 127.0.0.1 --port 8000
+JOBSCOUT_LOCAL_NO_AUTH=1 uv run uvicorn jobscout.api:app --host 127.0.0.1 --port 8000
 ```
 
 Terminal 2:
@@ -148,6 +148,7 @@ directory with:
 
 ```bash
 export JOBSCOUT_SANDBOX_DATA_DIR="$(mktemp -d)"
+export JOBSCOUT_SANDBOX_TOKEN="$(openssl rand -hex 32)"  # bearer token for /v1/dispatch
 uv run uvicorn jobscout.workflows.sandbox_api:app \
   --host 127.0.0.1 --port 8010
 ```
@@ -156,10 +157,20 @@ The workflow worker uses the in-process adapter for a network-free demo; the
 OpenAPI app is the typed separate-process boundary for the next deployment
 profile.
 
-The local API defaults to the synthetic `local` owner and combined operator/
-approver principal for backward-compatible demos. An authenticated deployment
-must supply its verified context through `X-JobScout-Owner` and
-`X-JobScout-Role`; the owner is never accepted in the request body. `viewer`
+The API rejects every request except the health checks until one of two modes is
+configured. `JOBSCOUT_LOCAL_NO_AUTH=1` maps same-origin loopback requests to the
+synthetic `local` owner with the combined operator/approver role. Do not use it
+behind a reverse proxy, because proxied requests also arrive from loopback.
+Otherwise set `JOBSCOUT_API_TOKENS` to a JSON object that maps each bearer token
+(at least 32 characters) to its principal; tokens take precedence over local mode:
+
+```bash
+TOKEN="$(openssl rand -hex 32)"
+export JOBSCOUT_API_TOKENS="{\"$TOKEN\": {\"owner\": \"alice\", \"role\": \"approver\"}}"
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/runs/<run_id>
+```
+
+Owner and role are never read from other headers or the request body. `viewer`
 can read, `operator` can create/retry/cancel, and `approver` can decide approval
 or reconciliation.
 
@@ -242,11 +253,12 @@ without that variable remains the SQLite path above.
 The sandbox can also be exposed through the official MCP Python SDK v2. The
 MCP surface registers one typed `apply_artifact` tool, reuses the exact
 allowlist/idempotency checks from the OpenAPI sandbox, and rejects missing or
-invalid bearer tokens when `JOBSCOUT_MCP_SHARED_TOKEN` is configured:
+invalid bearer tokens. The HTTP and SSE transports do not start without
+`JOBSCOUT_MCP_SHARED_TOKEN`; only stdio works without it:
 
 ```bash
 uv sync --extra mcp
-JOBSCOUT_MCP_SHARED_TOKEN=local-secret \
+JOBSCOUT_MCP_SHARED_TOKEN="$(openssl rand -hex 32)" \
   uv run python -m jobscout.workflows.mcp_server \
   --transport streamable-http --sandbox-db "$(mktemp -u).sqlite3"
 ```

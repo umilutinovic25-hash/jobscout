@@ -2,7 +2,9 @@
 
 The worker may use :class:`LocalSandbox` directly for a network-free demo. This
 app exposes the same contract for a later separate-process deployment without
-changing the durable idempotency rules.
+changing the durable idempotency rules. Dispatch requires the bearer token in
+``JOBSCOUT_SANDBOX_TOKEN``. The approval itself is checked by the worker, so give
+the token only to the worker side.
 """
 from __future__ import annotations
 
@@ -11,9 +13,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from ..auth import bearer_matches
 from .sandbox import LocalSandbox, SandboxConflict, SandboxOutcomeUnknown, SandboxPolicyError
 
 
@@ -56,7 +59,11 @@ def create_app(path: str | Path) -> FastAPI:
         return {"status": "ok"}
 
     @app.post("/v1/dispatch", response_model=SandboxDispatchResponse)
-    def dispatch(request: SandboxDispatchRequest) -> dict[str, Any]:
+    def dispatch(
+        request: SandboxDispatchRequest, authorization: str | None = Header(None),
+    ) -> dict[str, Any]:
+        if not bearer_matches(authorization, os.getenv("JOBSCOUT_SANDBOX_TOKEN")):
+            raise HTTPException(401, "a valid sandbox token is required", {"WWW-Authenticate": "Bearer"})
         if sandbox is None:
             raise HTTPException(503, "sandbox is not ready")
         try:

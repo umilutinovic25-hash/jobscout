@@ -8,9 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from conftest import local_client
 from fastapi.testclient import TestClient
 
-from jobscout.api import app
 from jobscout.workflows.config import WorkflowPaths
 from jobscout.workflows.repository import IdempotencyConflict, WorkflowDB
 from jobscout.workflows.service import WorkflowService
@@ -63,7 +63,7 @@ def test_f01_idempotency_and_conflict(paths: WorkflowPaths):
 
 
 def test_f02_api_receipt_survives_repeated_request(paths: WorkflowPaths):
-    with TestClient(app) as client:
+    with local_client() as client:
         first = create(client, "receipt-key")
         second = create(client, "receipt-key")
     assert first.status_code == second.status_code == 202
@@ -72,7 +72,7 @@ def test_f02_api_receipt_survives_repeated_request(paths: WorkflowPaths):
 
 
 def test_f03_real_process_crash_resumes_and_reuses_extraction(paths: WorkflowPaths):
-    with TestClient(app) as client:
+    with local_client() as client:
         run_id = create(client, "crash-key").json()["run_id"]
     command = [sys.executable, "-m", "jobscout.workflows.worker", "--data-dir", str(paths.data_dir), "--once"]
     crash_env = {**os.environ, "JOBSCOUT_CRASH_AFTER_STEP_RESULT": "extract"}
@@ -191,7 +191,7 @@ def test_f09_failed_api_commit_does_not_return_202(paths, monkeypatch):
             raise OSError("simulated database outage")
 
     monkeypatch.setattr("jobscout.api._workflow_service", lambda: BrokenService())
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with local_client(raise_server_exceptions=False) as client:
         response = create(client, "db-outage")
     assert response.status_code == 500
 
@@ -228,6 +228,6 @@ def test_f18_input_and_version_pins_are_immutable(paths: WorkflowPaths):
         assert db.conn.execute("SELECT COUNT(*) FROM input_snapshots WHERE run_id=?", (run["run_id"],)).fetchone()[0] == 2
     finally:
         db.close()
-    with TestClient(app) as client:
+    with local_client() as client:
         unsupported = client.post("/runs", headers={"Idempotency-Key": "bad-workflow"}, json={"workflow": "other", "posting_text": POSTING, "cv_text": CV})
     assert unsupported.status_code == 422

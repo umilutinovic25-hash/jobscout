@@ -1,6 +1,7 @@
 """Minimal FastAPI layer over the same pipeline (dashboard backend for iteration 2).
 
-Run with: .venv/bin/uvicorn jobscout.api:app --reload
+Run locally with: JOBSCOUT_LOCAL_NO_AUTH=1 .venv/bin/uvicorn jobscout.api:app --reload
+See jobscout/auth.py for token authentication.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from . import analyzer
+from .auth import LOCAL_ROLE, current_principal
 from .config import DB_PATH, load_cv
 from .db import STATUSES, Database
 from .scraper import ScrapeError, fetch_job_text
@@ -32,19 +34,14 @@ from .workflows.observability import prometheus_metrics
 app = FastAPI(title="JobScout", version="0.1.0")
 
 
-OPERATOR_ROLES = {"operator", "local-operator-approver"}
-APPROVER_ROLES = {"approver", "local-operator-approver"}
+OPERATOR_ROLES = {"operator", LOCAL_ROLE}
+APPROVER_ROLES = {"approver", LOCAL_ROLE}
 
 
-def _principal(
-    owner: str = Header("local", alias="X-JobScout-Owner"),
-    role: str = Header("local-operator-approver", alias="X-JobScout-Role"),
-) -> dict[str, str]:
-    if not owner.strip():
-        raise HTTPException(401, "authenticated owner is required")
-    if role not in {"viewer", "operator", "approver", "local-operator-approver"}:
-        raise HTTPException(403, "unknown principal role")
-    return {"owner": owner, "role": role, "actor": f"{owner}:{role}"}
+def _operator(principal: dict[str, str] = Depends(current_principal)) -> dict[str, str]:
+    if principal["role"] not in OPERATOR_ROLES:
+        raise HTTPException(403, "principal role cannot change jobs")
+    return principal
 
 
 def _owned_run(service: WorkflowService, run_id: str, principal: dict[str, str]) -> dict:
@@ -109,7 +106,7 @@ def health_ready() -> dict[str, Any]:
     return payload
 
 
-@app.get("/metrics", response_class=Response)
+@app.get("/metrics", response_class=Response, dependencies=[Depends(current_principal)])
 def metrics() -> Response:
     return Response(prometheus_metrics(WorkflowPaths.from_env()), media_type="text/plain; version=0.0.4")
 
@@ -154,12 +151,12 @@ def _workflow_service() -> WorkflowService:
     return WorkflowService(WorkflowPaths.from_env())
 
 
-@app.get("/jobs")
+@app.get("/jobs", dependencies=[Depends(current_principal)])
 def list_jobs(status: Optional[str] = None):
     return _db().list_jobs(status=status)
 
 
-@app.get("/jobs/{job_id}")
+@app.get("/jobs/{job_id}", dependencies=[Depends(current_principal)])
 def get_job(job_id: int):
     job = _db().get_job(job_id)
     if not job:
@@ -167,7 +164,7 @@ def get_job(job_id: int):
     return job
 
 
-@app.post("/jobs")
+@app.post("/jobs", dependencies=[Depends(_operator)])
 def add_job(req: AddJobRequest):
     if req.text:
         text, url = req.text, req.url
@@ -198,7 +195,7 @@ def add_job(req: AddJobRequest):
     return db.get_job(job_id)
 
 
-@app.patch("/jobs/{job_id}/status")
+@app.patch("/jobs/{job_id}/status", dependencies=[Depends(_operator)])
 def set_status(job_id: int, req: StatusRequest):
     db = _db()
     if not db.get_job(job_id):
@@ -213,7 +210,7 @@ def set_status(job_id: int, req: StatusRequest):
 def create_run(
     req: RunRequest, response: Response,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
-    principal: dict[str, str] = Depends(_principal),
+    principal: dict[str, str] = Depends(current_principal),
 ):
     if principal["role"] not in OPERATOR_ROLES:
         raise HTTPException(403, "principal role cannot create runs")
@@ -230,13 +227,13 @@ def create_run(
 
 
 @app.get("/runs/{run_id}")
-def get_run(run_id: str, principal: dict[str, str] = Depends(_principal)):
+def get_run(run_id: str, principal: dict[str, str] = Depends(current_principal)):
     # Input contents are intentionally absent from the status projection.
     return _owned_run(_workflow_service(), run_id, principal)
 
 
 @app.get("/runs/{run_id}/result")
-def get_run_result(run_id: str, principal: dict[str, str] = Depends(_principal)):
+def get_run_result(run_id: str, principal: dict[str, str] = Depends(current_principal)):
     service = _workflow_service()
     run = _owned_run(service, run_id, principal)
     result = service.get_result(run_id)
@@ -247,7 +244,7 @@ def get_run_result(run_id: str, principal: dict[str, str] = Depends(_principal))
 
 @app.get("/runs/{run_id}/events")
 def get_run_events(
-    run_id: str, after: int = 0, principal: dict[str, str] = Depends(_principal)
+    run_id: str, after: int = 0, principal: dict[str, str] = Depends(current_principal)
 ):
     service = _workflow_service()
     _owned_run(service, run_id, principal)
@@ -255,7 +252,7 @@ def get_run_events(
 
 
 @app.post("/runs/{run_id}/retry", status_code=202)
-def retry_run(run_id: str, principal: dict[str, str] = Depends(_principal)):
+def retry_run(run_id: str, principal: dict[str, str] = Depends(current_principal)):
     if principal["role"] not in OPERATOR_ROLES:
         raise HTTPException(403, "principal role cannot retry runs")
     service = _workflow_service()
@@ -269,7 +266,7 @@ def retry_run(run_id: str, principal: dict[str, str] = Depends(_principal)):
 
 
 @app.post("/runs/{run_id}/cancel", status_code=202)
-def cancel_run(run_id: str, principal: dict[str, str] = Depends(_principal)):
+def cancel_run(run_id: str, principal: dict[str, str] = Depends(current_principal)):
     if principal["role"] not in OPERATOR_ROLES:
         raise HTTPException(403, "principal role cannot cancel runs")
     service = _workflow_service()
@@ -281,14 +278,14 @@ def cancel_run(run_id: str, principal: dict[str, str] = Depends(_principal)):
 
 
 @app.get("/runs/{run_id}/requests")
-def get_run_requests(run_id: str, principal: dict[str, str] = Depends(_principal)):
+def get_run_requests(run_id: str, principal: dict[str, str] = Depends(current_principal)):
     service = _workflow_service()
     _owned_run(service, run_id, principal)
     return {"requests": service.get_requests(run_id)}
 
 
 @app.get("/review/{run_id}", response_class=HTMLResponse)
-def review_page(run_id: str, principal: dict[str, str] = Depends(_principal)) -> HTMLResponse:
+def review_page(run_id: str, principal: dict[str, str] = Depends(current_principal)) -> HTMLResponse:
     service = _workflow_service()
     run = _owned_run(service, run_id, principal)
     requests = service.get_requests(run_id)
@@ -311,7 +308,7 @@ async def submit_review_approval(
     run_id: str,
     request_id: str,
     request: Request,
-    principal: dict[str, str] = Depends(_principal),
+    principal: dict[str, str] = Depends(current_principal),
 ):
     if principal["role"] not in APPROVER_ROLES:
         raise HTTPException(403, "principal role cannot decide approvals")
@@ -354,7 +351,7 @@ def decide_approval(
     req: ApprovalDecisionRequest,
     response: Response,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
-    principal: dict[str, str] = Depends(_principal),
+    principal: dict[str, str] = Depends(current_principal),
 ):
     if principal["role"] not in APPROVER_ROLES:
         raise HTTPException(403, "principal role cannot decide approvals")
@@ -382,7 +379,7 @@ def resolve_reconciliation(
     req: ReconciliationResolutionRequest,
     response: Response,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
-    principal: dict[str, str] = Depends(_principal),
+    principal: dict[str, str] = Depends(current_principal),
 ):
     if principal["role"] not in APPROVER_ROLES:
         raise HTTPException(403, "principal role cannot resolve reconciliations")
@@ -411,7 +408,7 @@ def respond_clarification(
     req: ClarificationResponseRequest,
     response: Response,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
-    principal: dict[str, str] = Depends(_principal),
+    principal: dict[str, str] = Depends(current_principal),
 ):
     if principal["role"] not in OPERATOR_ROLES:
         raise HTTPException(403, "principal role cannot answer clarifications")

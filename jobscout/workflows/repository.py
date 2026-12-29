@@ -464,6 +464,8 @@ class WorkflowDB:
             ).fetchone()
             if not request:
                 raise NotFound(request_id)
+            if request["kind"] != "artifact_approval":
+                raise ApprovalConflict("request is not an artifact approval")
             run = conn.execute(
                 "SELECT owner, status, input_revision FROM workflow_runs WHERE id=?", (run_id,)
             ).fetchone()

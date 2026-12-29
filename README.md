@@ -50,7 +50,8 @@ jobscout status 3 applied     # new → applied → interview → offer/rejected
 ```
 
 There is also a FastAPI backend exposing the same pipeline
-(`uvicorn jobscout.api:app`) — the base for the React dashboard (iteration 2).
+(`JOBSCOUT_LOCAL_NO_AUTH=1 uvicorn jobscout.api:app` for loopback use, or bearer
+tokens in `JOBSCOUT_API_TOKENS`) — the base for the React dashboard (iteration 2).
 
 ## Design decisions
 
@@ -60,6 +61,9 @@ There is also a FastAPI backend exposing the same pipeline
 - **Honest scoring over flattery**: the match prompt uses an explicit 0-100
   rubric and only counts a requirement as met when the CV contains concrete
   evidence, not a keyword. An inflated score wastes the user's time.
+- **Postings are untrusted input**: posting text is delimited as data, and the
+  `claude` CLI backend runs with no tools, MCP servers or user settings, in an
+  empty directory. The API rejects requests until authentication is configured.
 - **Cost tracking built in**: every token in/out is recorded per application;
   `jobscout list` shows the running total. A full analysis costs roughly
   $0.05–0.10 with Claude Opus 4.8.

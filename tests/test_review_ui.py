@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from conftest import local_client
 
-from jobscout.api import app
 from jobscout.workflows.config import WorkflowPaths
 from jobscout.workflows.service import WorkflowService
 from jobscout.workflows.worker import WorkflowWorker
@@ -29,16 +29,15 @@ def test_review_page_is_owner_scoped_and_escapes_artifact(tmp_path: Path, monkey
     artifact = service.get_artifact(request["artifact_id"])
     assert artifact
     content = artifact["content"]
-    with TestClient(app) as client:
+    with local_client() as client:
         page = client.get(f"/review/{run['run_id']}")
         assert page.status_code == 200
         assert "Immutable artifact" in page.text
         assert content in page.text
         assert f"/review/{run['run_id']}/approvals/{request['id']}" in page.text
-        assert client.get(
-            f"/review/{run['run_id']}",
-            headers={"X-JobScout-Owner": "another-owner"},
-        ).status_code == 403
+        monkeypatch.setenv("JOBSCOUT_API_TOKENS", json.dumps({"o" * 40: {"owner": "another-owner", "role": "approver"}}))
+        other = client.get(f"/review/{run['run_id']}", headers={"Authorization": "Bearer " + "o" * 40})
+        assert other.status_code == 403
 
 
 def test_review_form_uses_existing_approval_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -55,7 +54,7 @@ def test_review_form_uses_existing_approval_contract(tmp_path: Path, monkeypatch
     )
     WorkflowWorker(paths).run_once()
     request = service.get_requests(run["run_id"])[0]
-    with TestClient(app) as client:
+    with local_client() as client:
         response = client.post(
             f"/review/{run['run_id']}/approvals/{request['id']}",
             data={

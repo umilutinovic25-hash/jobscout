@@ -163,6 +163,8 @@ class LocalSandbox:
             raise SandboxPolicyError("sandbox artifact content is empty")
         if not re.fullmatch(r"[0-9a-f]{64}", str(payload["artifact_hash"])):
             raise SandboxPolicyError("sandbox artifact hash is invalid")
+        if payload["artifact_id"] != parts[1] or sha256_text(payload["artifact_content"]) != payload["artifact_hash"]:
+            raise SandboxPolicyError("sandbox artifact does not match the approved binding")
 
     def case_count(self) -> int:
         with self._lock:

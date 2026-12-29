@@ -7,12 +7,12 @@ optional dependency so the offline SQLite/API install remains lightweight.
 from __future__ import annotations
 
 import asyncio
-import hmac
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal, Mapping
 
+from ..auth import bearer_matches
 from .sandbox import LocalSandbox, SandboxConflict, SandboxOutcomeUnknown, SandboxPolicyError
 
 try:  # Keep importing the base package safe when the optional extra is absent.
@@ -28,10 +28,8 @@ except ImportError:  # pragma: no cover - exercised only without the optional ex
 def authorize_headers(headers: Mapping[str, str] | None, expected_token: str | None) -> bool:
     """Check the local bearer-token contract without accepting tool arguments as identity."""
     if not expected_token:
-        return True
-    authorization = (headers or {}).get("authorization", "")
-    supplied = authorization.removeprefix("Bearer ").strip()
-    return bool(supplied) and hmac.compare_digest(supplied, expected_token)
+        return headers is None  # only stdio and in-memory calls have no HTTP request
+    return bearer_matches((headers or {}).get("authorization"), expected_token)
 
 
 def create_mcp_server(
@@ -106,6 +104,8 @@ def main() -> int:
     parser.add_argument("--sandbox-db", type=Path, default=Path(".jobscout-sandbox/mcp.sqlite3"))
     parser.add_argument("--transport", choices=("stdio", "streamable-http", "sse"), default="stdio")
     args = parser.parse_args()
+    if args.transport != "stdio" and not os.getenv("JOBSCOUT_MCP_SHARED_TOKEN"):
+        parser.error(f"--transport {args.transport} requires JOBSCOUT_MCP_SHARED_TOKEN")
     server = create_mcp_server(args.sandbox_db)
     server.run(transport=args.transport)
     return 0
